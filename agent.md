@@ -1,7 +1,7 @@
-# GitNexus + Android CLI Agent Guide
+# DevMap + Android CLI Agent Guide
 
 Use both tools as the default workflow in this repo:
-- GitNexus for repository analysis, ownership checks, and impact tracing.
+- DevMap for repository analysis, ownership checks, and impact tracing (with GitPulse Insights for what other worktrees and sessions are editing).
 - Android CLI for runtime debugging and device/app workflows.
 
 ## Most common commands we use daily
@@ -18,10 +18,11 @@ Use both tools as the default workflow in this repo:
 - `android docs fetch kb://...`
 - `android skills list [--long]`
 - `android -V`
-- `gitnexus-guide`
-- `gitnexus-impact-analysis`
-- `gitnexus-debugging`
-- `gitnexus-exploring`
+- `devmap status --json`
+- `devmap explore <query>`
+- `devmap impact <target>`
+- `devmap trace <from> <to>`
+- `devmap affected <targets...>`
 
 ## 1) Quick start
 
@@ -153,18 +154,32 @@ android sdk list <pattern>
 
 Then re-run the exact failing step with `-h` first.
 
-## 9) GitNexus workflow
+## 9) DevMap workflow
 
-Use GitNexus for any non-trivial change:
+Use DevMap for any non-trivial change (MCP tool first; the `devmap` CLI answers the same questions):
 
-1. `gitnexus-guide`: confirm repo conventions and owner boundaries.
-2. `gitnexus-impact-analysis`: identify blast radius and sibling files.
-3. `gitnexus-exploring`: verify architecture context before touching code.
-4. `gitnexus-debugging`: run structured debugging passes when logs are unclear.
-5. Make the minimal fix and re-check with GitNexus impact again.
+1. `devmap_status`: confirm the index is built and fresh — an unbuilt index answers "nothing" to every question.
+2. `devmap_impact`: identify blast radius and sibling files; `gitpulse_collision_risk` before touching a file another worktree may hold.
+3. `devmap_explore` / `devmap_search`: verify architecture context before touching code.
+4. `devmap_trace`: follow how two symbols connect when logs are unclear.
+5. Make the minimal fix, re-check with `devmap_impact`, and run what `devmap_affected_tests` names.
 
 ## 10) Daily integration pattern
 
-- Start with GitNexus impact pass.
+- Start with a DevMap impact pass.
 - Apply fix with Android CLI commands.
-- Finish with GitNexus verification pass.
+- Finish with a DevMap verification pass (`devmap_affected_tests`).
+
+<!-- agent-navigation:start -->
+## Navigate with DevMap and GitPulse Insights
+
+Ask these two before reading files. They answer different questions, neither substitutes for the other, and neither is `rg`.
+
+**DevMap — where the code is and what it touches.** `devmap_search` to locate, `devmap_explore` for structure, `devmap_neighbors` and `devmap_impact` for callers and blast radius, `devmap_trace` for how two symbols connect, `devmap_affected_tests` for what to run, `devmap_dead_symbols` before deleting, `devmap_clones` before adding a near-copy, `devmap_preview` to ask what an unsaved edit would break. The `devmap` CLI answers the same questions when the MCP tools are not loaded. Pass `repo_path` (the absolute repository path) on every `devmap_*` call and check `repository.root` in the envelope. Read `truncated` and `walk_incomplete` before treating an empty list as "nothing exists" — on an unbuilt or degraded index every question answers "nothing", and `devmap_status` is what distinguishes the two. Generated state is per-worktree and is not copied by Git; if the store is missing, run `devmap build --manifest` from this worktree's root rather than copying a sibling's database.
+
+**GitPulse Insights — who else is in this repository right now.** `gitpulse_insights` first: it names the other worktrees, the running agent sessions, uncommitted work, contended files and index health in one call. Then `gitpulse_collision_risk` before touching a file another worktree may hold, `gitpulse_active_changes` for what is in flight, `gitpulse_change_context` / `gitpulse_provenance` for what changed and why, and `gitpulse_ledger_events` for the recorded history. It is served over MCP only — there is no `gitpulse` CLI. Its facets fail independently: check each `ok`, because a facet that could not scan is not a facet that came back clean.
+
+Navigating the graph perfectly and then editing a file a sibling lane is holding is still a collision, which is why both are named here.
+
+This binds every agent working in this repository, not only the one reading this file. When you delegate — a subagent, a worktree lane, a handoff plan — name DevMap and GitPulse Insights in the prompt with the same precedence, rather than leaving that agent to grep its way in. When either tool cannot answer (truncated, `walk_incomplete`, empty on a built index, or a capability it does not have), record the gap and say so; do not silently fall back to grep and report the result as if the graph had confirmed it.
+<!-- agent-navigation:end -->

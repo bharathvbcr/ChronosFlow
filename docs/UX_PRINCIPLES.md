@@ -200,7 +200,7 @@ routine flows.
 - `DesignTokensTest`, `LiquidGlassModifierTest`, `ChronosThemeTest`, `ChronosReadableSurfaceTest` guard
   color/glass/contrast; `ChronosTransitionMotionTest` guards the motion contract (underdamped spring
   tuning, reduced-route timing).
-- Before changing a shared `core:ui` primitive, run GitNexus impact analysis (see `CLAUDE.md`) — these
+- Before changing a shared `core:ui` primitive, run DevMap impact analysis (`devmap_impact`; see `CLAUDE.md`) — these
   symbols have wide blast radius.
 
 **Definition of done for any UI change:** uses tokens (no literals), uses the canonical component, has
